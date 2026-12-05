@@ -1,16 +1,28 @@
 
 package com.wms.warehouse.entity;
-
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 
+
+@Entity
+@Table(name = "products")
 public class Product {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String sku;
-    private String name;
-    private String description;
-    private BigDecimal price;
 
+    @Column(nullable = false, unique = true, length = 50)
+    private String sku;
+
+    @Column(nullable = false, length = 150)
+    private String name;
+
+    @Column(length = 1000)
+    private String description;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal price;
     // Default constructor
     public Product() {
     }

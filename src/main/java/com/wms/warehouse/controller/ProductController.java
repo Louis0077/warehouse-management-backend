@@ -1,6 +1,6 @@
 
 package com.wms.warehouse.controller;
-
+import jakarta.validation.Valid;
 import com.wms.warehouse.dto.ProductRequest;
 import com.wms.warehouse.dto.ProductResponse;
 import com.wms.warehouse.service.ProductService;
@@ -23,7 +23,7 @@ public class ProductController {
 
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(
-            @RequestBody ProductRequest request) {
+            @Valid @RequestBody ProductRequest request) {
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
