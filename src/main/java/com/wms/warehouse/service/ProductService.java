@@ -1,8 +1,13 @@
 
 package com.wms.warehouse.service;
-import com.wms.warehouse.exception.ProductNotFoundException;
+
+import com.wms.warehouse.dto.ProductRequest;
+import com.wms.warehouse.dto.ProductResponse;
 import com.wms.warehouse.entity.Product;
+import com.wms.warehouse.exception.ProductNotFoundException;
+import com.wms.warehouse.mapper.ProductMapper;
 import com.wms.warehouse.repository.ProductRepository;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,49 +16,75 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
 
-    // Constructor Injection
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(
+            ProductRepository productRepository,
+            ProductMapper productMapper) {
+
         this.productRepository = productRepository;
+        this.productMapper = productMapper;
     }
 
     // Create product
-    public Product createProduct(Product product) {
-        product.setId(null);
-        return productRepository.save(product);
+    public ProductResponse createProduct(ProductRequest request) {
+
+        Product product = productMapper.toEntity(request);
+
+        Product savedProduct = productRepository.save(product);
+
+        return productMapper.toResponse(savedProduct);
     }
 
     // Retrieve all products
-    public List<Product> getAllProducts() {
-        return productRepository.findAll();
+    public List<ProductResponse> getAllProducts() {
+
+        return productRepository.findAll()
+                .stream()
+                .map(productMapper::toResponse)
+                .toList();
     }
 
     // Retrieve product by ID
-    public Product getProductById(Long id) {
-    return productRepository.findById(id)
-            .orElseThrow(() -> new ProductNotFoundException(id));
-}
+    public ProductResponse getProductById(Long id) {
+
+        Product product = findProductOrThrow(id);
+
+        return productMapper.toResponse(product);
+    }
 
     // Update product
-    public Product updateProduct(Long id, Product updatedProduct) {
+    public ProductResponse updateProduct(
+            Long id, ProductRequest request) {
 
-        Product existingProduct = getProductById(id);
+        Product existingProduct = findProductOrThrow(id);
 
-        existingProduct.setSku(updatedProduct.getSku());
-        existingProduct.setName(updatedProduct.getName());
-        existingProduct.setDescription(updatedProduct.getDescription());
-        existingProduct.setPrice(updatedProduct.getPrice());
+        existingProduct.setSku(request.sku());
+        existingProduct.setName(request.name());
+        existingProduct.setDescription(request.description());
+        existingProduct.setPrice(request.price());
 
-        return productRepository.save(existingProduct);
+        Product updatedProduct =
+                productRepository.save(existingProduct);
+
+        return productMapper.toResponse(updatedProduct);
     }
 
     // Delete product
-   public void deleteProduct(Long id) {
+    public void deleteProduct(Long id) {
 
-    if (!productRepository.existsById(id)) {
-        throw new ProductNotFoundException(id);
+        if (!productRepository.existsById(id)) {
+            throw new ProductNotFoundException(id);
+        }
+
+        productRepository.deleteById(id);
     }
 
-    productRepository.deleteById(id);
-}
+    // Internal helper method
+    private Product findProductOrThrow(Long id) {
+
+        return productRepository.findById(id)
+                .orElseThrow(() ->
+                        new ProductNotFoundException(id));
+    }
 }

@@ -1,7 +1,8 @@
 
 package com.wms.warehouse.controller;
 
-import com.wms.warehouse.entity.Product;
+import com.wms.warehouse.dto.ProductRequest;
+import com.wms.warehouse.dto.ProductResponse;
 import com.wms.warehouse.service.ProductService;
 
 import org.springframework.http.HttpStatus;
@@ -20,47 +21,39 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // Create product
     @PostMapping
-    public ResponseEntity<Product> createProduct(
-            @RequestBody Product product) {
-
-        Product createdProduct =
-                productService.createProduct(product);
+    public ResponseEntity<ProductResponse> createProduct(
+            @RequestBody ProductRequest request) {
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(createdProduct);
+                .body(productService.createProduct(request));
     }
 
-    // Retrieve all products
     @GetMapping
-    public ResponseEntity<List<Product>> getAllProducts() {
+    public ResponseEntity<List<ProductResponse>> getAllProducts() {
 
         return ResponseEntity.ok(
                 productService.getAllProducts());
     }
 
-    // Retrieve product by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Product> getProductById(
+    public ResponseEntity<ProductResponse> getProductById(
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
                 productService.getProductById(id));
     }
 
-    // Update product
     @PutMapping("/{id}")
-    public ResponseEntity<Product> updateProduct(
+    public ResponseEntity<ProductResponse> updateProduct(
             @PathVariable Long id,
-            @RequestBody Product product) {
+            @RequestBody ProductRequest request) {
 
         return ResponseEntity.ok(
-                productService.updateProduct(id, product));
+                productService.updateProduct(id, request));
     }
 
-    // Delete product
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(
             @PathVariable Long id) {
