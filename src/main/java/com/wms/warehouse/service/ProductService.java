@@ -1,6 +1,6 @@
 
 package com.wms.warehouse.service;
-
+import com.wms.warehouse.exception.ProductNotFoundException;
 import com.wms.warehouse.entity.Product;
 import com.wms.warehouse.repository.ProductRepository;
 import org.springframework.stereotype.Service;
@@ -30,10 +30,9 @@ public class ProductService {
 
     // Retrieve product by ID
     public Product getProductById(Long id) {
-        return productRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Product not found with ID: " + id));
-    }
+    return productRepository.findById(id)
+            .orElseThrow(() -> new ProductNotFoundException(id));
+}
 
     // Update product
     public Product updateProduct(Long id, Product updatedProduct) {
@@ -49,12 +48,12 @@ public class ProductService {
     }
 
     // Delete product
-    public void deleteProduct(Long id) {
+   public void deleteProduct(Long id) {
 
-        if (!productRepository.existsById(id)) {
-            throw new RuntimeException("Product not found with ID: " + id);
-        }
-
-        productRepository.deleteById(id);
+    if (!productRepository.existsById(id)) {
+        throw new ProductNotFoundException(id);
     }
+
+    productRepository.deleteById(id);
+}
 }
