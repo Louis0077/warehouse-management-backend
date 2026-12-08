@@ -8,6 +8,7 @@ import com.wms.warehouse.entity.Inventory;
 import com.wms.warehouse.entity.Product;
 import com.wms.warehouse.entity.Warehouse;
 
+import com.wms.warehouse.exception.InsufficientStockException;
 import com.wms.warehouse.repository.InventoryRepository;
 import com.wms.warehouse.repository.ProductRepository;
 import com.wms.warehouse.repository.WarehouseRepository;
@@ -74,26 +75,14 @@ public class InventoryService {
 
     @Transactional
     public InventoryResponse removeStock(StockRequest request) {
+        int updatedRows = inventoryRepository.decrementIfAvailable(
+                request.productId(), request.warehouseId(), request.quantity());
 
-        Inventory inventory = inventoryRepository
-                .findByProductIdAndWarehouseId(
-                        request.productId(),
-                        request.warehouseId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Inventory not found"));
-
-        if (inventory.getQuantity() < request.quantity()) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Insufficient stock");
+        if (updatedRows == 0) {
+            throw new InsufficientStockException();
         }
 
-        inventory.setQuantity(
-                inventory.getQuantity() - request.quantity());
-
-        return toResponse(inventoryRepository.save(inventory));
+        return inventoryRepository.readStock(request.productId(), request.warehouseId());
     }
 
     @Transactional(readOnly = true)
