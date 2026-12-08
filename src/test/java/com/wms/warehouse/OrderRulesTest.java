@@ -9,6 +9,7 @@ import com.wms.warehouse.dto.WarehouseRequest;
 import com.wms.warehouse.entity.OrderStatus;
 import com.wms.warehouse.exception.InsufficientStockException;
 import com.wms.warehouse.service.EventService;
+import com.wms.warehouse.job.LowStockJob;
 import com.wms.warehouse.service.InventoryService;
 import com.wms.warehouse.service.OrderService;
 import com.wms.warehouse.service.ProductService;
@@ -47,6 +48,9 @@ class OrderRulesTest {
 
     @Autowired
     private EventService events;
+
+    @Autowired
+    private LowStockJob lowStockJob;
 
     private Long productId;
     private Long warehouseId;
@@ -104,6 +108,23 @@ class OrderRulesTest {
 
         assertEquals(10, stock());
         assertEquals(List.of("STOCK_ADDED"), eventTypes());
+    }
+
+    @Test
+    void jobAlertsBelowThresholdOncePerRemoval() {
+        inventory.removeStock(new StockRequest(productId, warehouseId, 5));
+        lowStockJob.checkLowStock();
+        assertEquals(List.of("STOCK_REMOVED", "STOCK_ADDED"), eventTypes());
+
+        inventory.removeStock(new StockRequest(productId, warehouseId, 1));
+        lowStockJob.checkLowStock();
+        lowStockJob.checkLowStock();
+
+        List<EventResponse> alerts = events.newest(productId, PageRequest.of(0, 10)).stream()
+                .filter(event -> event.type().equals("LOW_STOCK"))
+                .toList();
+        assertEquals(1, alerts.size());
+        assertEquals(4, alerts.getFirst().quantity());
     }
 
     private List<String> eventTypes() {

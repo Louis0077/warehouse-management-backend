@@ -40,6 +40,9 @@ public interface InventoryRepository
     InventoryResponse readStock(@Param("productId") Long productId,
                                 @Param("warehouseId") Long warehouseId);
 
+    @Query("select coalesce(sum(i.quantity), 0) from Inventory i where i.product.id = :productId")
+    long totalQuantityForProduct(@Param("productId") Long productId);
+
     boolean existsByProductIdAndQuantityGreaterThan(Long productId, int quantity);
 
     List<Inventory> findByWarehouseId(Long warehouseId, Pageable page);
