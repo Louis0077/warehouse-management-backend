@@ -37,7 +37,10 @@ class ConcurrentOrderTest {
 
     @Test
     void concurrentOrdersReserveOnlyTheAvailableStock() throws Exception {
-        RestClient api = RestClient.create("http://localhost:" + port + "/api/v1");
+        RestClient api = RestClient.builder()
+                .baseUrl("http://localhost:" + port + "/api/v1")
+                .defaultHeaders(headers -> headers.setBasicAuth("admin", PostgresTestConfiguration.ADMIN_PASSWORD))
+                .build();
         String uniqueCode = UUID.randomUUID().toString();
 
         ProductResponse product = api.post().uri("/products")

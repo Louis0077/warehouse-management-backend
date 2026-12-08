@@ -20,8 +20,11 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/warehouse_db
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting Compose}
+      WAREHOUSE_ADMIN_PASSWORD: ${WAREHOUSE_ADMIN_PASSWORD:-}
+      WAREHOUSE_STAFF_PASSWORD: ${WAREHOUSE_STAFF_PASSWORD:-}
+      WAREHOUSE_READER_PASSWORD: ${WAREHOUSE_READER_PASSWORD:-}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
 volumes:
   postgres_data:
