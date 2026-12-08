@@ -110,6 +110,17 @@ public class OrderService {
 
         checkPending(order);
 
+        for (OrderItem item : order.getItems()) {
+
+            inventoryService.addStock(
+                    new StockRequest(
+                            item.getProduct().getId(),
+                            order.getWarehouse().getId(),
+                            item.getQuantity()
+                    )
+            );
+        }
+
         order.setStatus(OrderStatus.CANCELLED);
 
         return toResponse(orderRepository.save(order));
