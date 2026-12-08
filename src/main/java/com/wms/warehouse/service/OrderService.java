@@ -24,17 +24,20 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final WarehouseRepository warehouseRepository;
     private final InventoryService inventoryService;
+    private final EventService eventService;
 
     public OrderService(
             OrderRepository orderRepository,
             ProductRepository productRepository,
             WarehouseRepository warehouseRepository,
-            InventoryService inventoryService) {
+            InventoryService inventoryService,
+            EventService eventService) {
 
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.warehouseRepository = warehouseRepository;
         this.inventoryService = inventoryService;
+        this.eventService = eventService;
     }
 
     @Transactional
@@ -74,7 +77,9 @@ public class OrderService {
             order.addItem(orderItem);
         }
 
-        return toResponse(orderRepository.save(order));
+        CustomerOrder savedOrder = orderRepository.save(order);
+        recordOrderEvents("ORDER_PLACED", savedOrder);
+        return toResponse(savedOrder);
     }
 
     @Transactional(readOnly = true)
@@ -99,6 +104,7 @@ public class OrderService {
         checkPending(order);
 
         order.setStatus(OrderStatus.COMPLETED);
+        recordOrderEvents("ORDER_COMPLETED", order);
 
         return toResponse(orderRepository.save(order));
     }
@@ -122,8 +128,15 @@ public class OrderService {
         }
 
         order.setStatus(OrderStatus.CANCELLED);
+        recordOrderEvents("ORDER_CANCELLED", order);
 
         return toResponse(orderRepository.save(order));
+    }
+
+    private void recordOrderEvents(String type, CustomerOrder order) {
+        for (OrderItem item : order.getItems()) {
+            eventService.record(type, item.getProduct().getId(), item.getQuantity());
+        }
     }
 
     private CustomerOrder findOrder(Long id) {

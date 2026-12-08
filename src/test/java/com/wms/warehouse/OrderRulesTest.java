@@ -1,11 +1,14 @@
 package com.wms.warehouse;
 
+import com.wms.warehouse.dto.EventResponse;
 import com.wms.warehouse.dto.OrderRequest;
 import com.wms.warehouse.dto.OrderResponse;
 import com.wms.warehouse.dto.ProductRequest;
 import com.wms.warehouse.dto.StockRequest;
 import com.wms.warehouse.dto.WarehouseRequest;
 import com.wms.warehouse.entity.OrderStatus;
+import com.wms.warehouse.exception.InsufficientStockException;
+import com.wms.warehouse.service.EventService;
 import com.wms.warehouse.service.InventoryService;
 import com.wms.warehouse.service.OrderService;
 import com.wms.warehouse.service.ProductService;
@@ -42,6 +45,9 @@ class OrderRulesTest {
     @Autowired
     private WarehouseService warehouses;
 
+    @Autowired
+    private EventService events;
+
     private Long productId;
     private Long warehouseId;
 
@@ -57,6 +63,7 @@ class OrderRulesTest {
     void createTakesStock() {
         OrderResponse order = orderThreeUnits();
 
+        assertEquals(List.of("ORDER_PLACED", "STOCK_REMOVED", "STOCK_ADDED"), eventTypes());
         assertEquals(OrderStatus.PENDING, order.status());
         assertEquals(7, stock());
     }
@@ -67,6 +74,8 @@ class OrderRulesTest {
 
         OrderResponse cancelled = orders.cancelOrder(order.id());
 
+        assertEquals(List.of("ORDER_CANCELLED", "STOCK_ADDED", "ORDER_PLACED", "STOCK_REMOVED", "STOCK_ADDED"),
+                eventTypes());
         assertEquals(OrderStatus.CANCELLED, cancelled.status());
         assertEquals(10, stock());
     }
@@ -79,9 +88,28 @@ class OrderRulesTest {
         ResponseStatusException conflict = assertThrows(
                 ResponseStatusException.class, () -> orders.cancelOrder(order.id()));
 
+        assertEquals(List.of("ORDER_COMPLETED", "ORDER_PLACED", "STOCK_REMOVED", "STOCK_ADDED"), eventTypes());
         assertEquals(OrderStatus.COMPLETED, completed.status());
         assertEquals(HttpStatus.CONFLICT, conflict.getStatusCode());
         assertEquals(7, stock());
+    }
+
+    @Test
+    void failedOrderRollsBackStockAndEvents() {
+        OrderRequest request = new OrderRequest(warehouseId, "Test customer", List.of(
+                new OrderRequest.Item(productId, 3),
+                new OrderRequest.Item(productId, 8)));
+
+        assertThrows(InsufficientStockException.class, () -> orders.createOrder(request));
+
+        assertEquals(10, stock());
+        assertEquals(List.of("STOCK_ADDED"), eventTypes());
+    }
+
+    private List<String> eventTypes() {
+        return events.newest(productId, PageRequest.of(0, 10)).stream()
+                .map(EventResponse::type)
+                .toList();
     }
 
     private OrderResponse orderThreeUnits() {

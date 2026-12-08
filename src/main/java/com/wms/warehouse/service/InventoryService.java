@@ -28,15 +28,18 @@ public class InventoryService {
     private final InventoryRepository inventoryRepository;
     private final ProductRepository productRepository;
     private final WarehouseRepository warehouseRepository;
+    private final EventService eventService;
 
     public InventoryService(
             InventoryRepository inventoryRepository,
             ProductRepository productRepository,
-            WarehouseRepository warehouseRepository) {
+            WarehouseRepository warehouseRepository,
+            EventService eventService) {
 
         this.inventoryRepository = inventoryRepository;
         this.productRepository = productRepository;
         this.warehouseRepository = warehouseRepository;
+        this.eventService = eventService;
     }
 
     @Transactional
@@ -72,7 +75,9 @@ public class InventoryService {
         inventory.setQuantity(
                 inventory.getQuantity() + request.quantity());
 
-        return toResponse(inventoryRepository.save(inventory));
+        Inventory saved = inventoryRepository.save(inventory);
+        eventService.record("STOCK_ADDED", request.productId(), request.quantity());
+        return toResponse(saved);
     }
 
     @Transactional
@@ -84,6 +89,7 @@ public class InventoryService {
             throw new InsufficientStockException();
         }
 
+        eventService.record("STOCK_REMOVED", request.productId(), request.quantity());
         return inventoryRepository.readStock(request.productId(), request.warehouseId());
     }
 
