@@ -1,0 +1,95 @@
+package com.wms.warehouse;
+
+import com.wms.warehouse.dto.OrderRequest;
+import com.wms.warehouse.dto.OrderResponse;
+import com.wms.warehouse.dto.ProductRequest;
+import com.wms.warehouse.dto.StockRequest;
+import com.wms.warehouse.dto.WarehouseRequest;
+import com.wms.warehouse.entity.OrderStatus;
+import com.wms.warehouse.service.InventoryService;
+import com.wms.warehouse.service.OrderService;
+import com.wms.warehouse.service.ProductService;
+import com.wms.warehouse.service.WarehouseService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+@SpringBootTest
+@Import(PostgresTestConfiguration.class)
+class OrderRulesTest {
+
+    @Autowired
+    private OrderService orders;
+
+    @Autowired
+    private InventoryService inventory;
+
+    @Autowired
+    private ProductService products;
+
+    @Autowired
+    private WarehouseService warehouses;
+
+    private Long productId;
+    private Long warehouseId;
+
+    @BeforeEach
+    void putTenUnitsInStock() {
+        String code = UUID.randomUUID().toString();
+        productId = products.createProduct(new ProductRequest(code, "Test product", null, BigDecimal.ONE)).id();
+        warehouseId = warehouses.createWarehouse(new WarehouseRequest(code, "Test warehouse", "Test location")).id();
+        inventory.addStock(new StockRequest(productId, warehouseId, 10));
+    }
+
+    @Test
+    void createTakesStock() {
+        OrderResponse order = orderThreeUnits();
+
+        assertEquals(OrderStatus.PENDING, order.status());
+        assertEquals(7, stock());
+    }
+
+    @Test
+    void cancelGivesStockBack() {
+        OrderResponse order = orderThreeUnits();
+
+        OrderResponse cancelled = orders.cancelOrder(order.id());
+
+        assertEquals(OrderStatus.CANCELLED, cancelled.status());
+        assertEquals(10, stock());
+    }
+
+    @Test
+    void completedOrderCannotBeCancelled() {
+        OrderResponse order = orderThreeUnits();
+
+        OrderResponse completed = orders.completeOrder(order.id());
+        ResponseStatusException conflict = assertThrows(
+                ResponseStatusException.class, () -> orders.cancelOrder(order.id()));
+
+        assertEquals(OrderStatus.COMPLETED, completed.status());
+        assertEquals(HttpStatus.CONFLICT, conflict.getStatusCode());
+        assertEquals(7, stock());
+    }
+
+    private OrderResponse orderThreeUnits() {
+        return orders.createOrder(new OrderRequest(
+                warehouseId, "Test customer", List.of(new OrderRequest.Item(productId, 3))));
+    }
+
+    private int stock() {
+        return inventory.getByProduct(productId, PageRequest.of(0, 1)).getFirst().quantity();
+    }
+}
