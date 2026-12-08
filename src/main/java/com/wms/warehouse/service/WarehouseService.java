@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 
 @Service
@@ -42,9 +44,9 @@ public class WarehouseService {
                 warehouseRepository.save(warehouse));
     }
 
-    public List<WarehouseResponse> getAllWarehouses() {
+    public List<WarehouseResponse> getAllWarehouses(Pageable page) {
 
-        return warehouseRepository.findAll()
+        return warehouseRepository.findAll(page)
                 .stream()
                 .map(this::toResponse)
                 .toList();

@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 
 @Service
@@ -76,9 +78,9 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> getAllOrders() {
+    public List<OrderResponse> getAllOrders(Pageable page) {
 
-        return orderRepository.findAll()
+        return orderRepository.findAll(page)
                 .stream()
                 .map(this::toResponse)
                 .toList();

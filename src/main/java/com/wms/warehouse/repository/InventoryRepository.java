@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -38,7 +40,9 @@ public interface InventoryRepository
     InventoryResponse readStock(@Param("productId") Long productId,
                                 @Param("warehouseId") Long warehouseId);
 
-    List<Inventory> findByWarehouseId(Long warehouseId);
+    boolean existsByProductIdAndQuantityGreaterThan(Long productId, int quantity);
 
-    List<Inventory> findByProductId(Long productId);
+    List<Inventory> findByWarehouseId(Long warehouseId, Pageable page);
+
+    List<Inventory> findByProductId(Long productId, Pageable page);
 }

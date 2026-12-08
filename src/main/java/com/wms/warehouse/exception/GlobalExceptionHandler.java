@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
+import java.sql.SQLException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -59,10 +63,37 @@ public ResponseEntity<ErrorResponse> handleValidation(
             InsufficientStockException exception,
             HttpServletRequest request) {
 
-        HttpStatus status = HttpStatus.CONFLICT;
+        return errorResponse(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatus(
+            ResponseStatusException exception, HttpServletRequest request) {
+        return errorResponse(HttpStatus.valueOf(exception.getStatusCode().value()),
+                exception.getReason(), request);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataConflict(
+            DataIntegrityViolationException exception, HttpServletRequest request) {
+        String message = "The change conflicts with existing data";
+        if (exception.getMostSpecificCause() instanceof SQLException sqlException
+                && "23505".equals(sqlException.getSQLState())) {
+            message = "A record with the same unique value already exists";
+        }
+        return errorResponse(HttpStatus.CONFLICT, message, request);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrentChange(HttpServletRequest request) {
+        return errorResponse(HttpStatus.CONFLICT, "The record changed. Reload and try again.", request);
+    }
+
+    private ResponseEntity<ErrorResponse> errorResponse(
+            HttpStatus status, String message, HttpServletRequest request) {
         ErrorResponse error = new ErrorResponse(
                 Instant.now(), status.value(), status.getReasonPhrase(),
-                exception.getMessage(), request.getRequestURI());
+                message, request.getRequestURI());
         return ResponseEntity.status(status).body(error);
     }
 

@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+
 import java.util.List;
 
 @RestController
@@ -35,9 +38,9 @@ public class WarehouseController {
     }
 
     @GetMapping
-    public List<WarehouseResponse> getAllWarehouses() {
+    public List<WarehouseResponse> getAllWarehouses(@PageableDefault(sort = "id") Pageable page) {
 
-        return warehouseService.getAllWarehouses();
+        return warehouseService.getAllWarehouses(page);
     }
 
     @GetMapping("/{id}")

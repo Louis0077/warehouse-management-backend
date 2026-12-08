@@ -9,6 +9,9 @@ import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+
 import java.util.List;
 
 @RestController
@@ -38,22 +41,22 @@ public class InventoryController {
     }
 
     @GetMapping
-    public List<InventoryResponse> getAllInventory() {
+    public List<InventoryResponse> getAllInventory(@PageableDefault(sort = "id") Pageable page) {
 
-        return inventoryService.getAllInventory();
+        return inventoryService.getAllInventory(page);
     }
 
     @GetMapping("/warehouse/{id}")
     public List<InventoryResponse> getByWarehouse(
-            @PathVariable Long id) {
+            @PathVariable Long id, @PageableDefault(sort = "id") Pageable page) {
 
-        return inventoryService.getByWarehouse(id);
+        return inventoryService.getByWarehouse(id, page);
     }
 
     @GetMapping("/product/{id}")
     public List<InventoryResponse> getByProduct(
-            @PathVariable Long id) {
+            @PathVariable Long id, @PageableDefault(sort = "id") Pageable page) {
 
-        return inventoryService.getByProduct(id);
+        return inventoryService.getByProduct(id, page);
     }
 }

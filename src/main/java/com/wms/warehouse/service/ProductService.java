@@ -6,9 +6,14 @@ import com.wms.warehouse.dto.ProductResponse;
 import com.wms.warehouse.entity.Product;
 import com.wms.warehouse.exception.ProductNotFoundException;
 import com.wms.warehouse.mapper.ProductMapper;
+import com.wms.warehouse.repository.InventoryRepository;
 import com.wms.warehouse.repository.ProductRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.stereotype.Service;
+
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -17,17 +22,24 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
+    private final InventoryRepository inventoryRepository;
 
     public ProductService(
             ProductRepository productRepository,
-            ProductMapper productMapper) {
+            ProductMapper productMapper,
+            InventoryRepository inventoryRepository) {
 
         this.productRepository = productRepository;
         this.productMapper = productMapper;
+        this.inventoryRepository = inventoryRepository;
     }
 
     // Create product
     public ProductResponse createProduct(ProductRequest request) {
+
+        if (productRepository.existsBySku(request.sku())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "SKU already exists");
+        }
 
         Product product = productMapper.toEntity(request);
 
@@ -37,9 +49,9 @@ public class ProductService {
     }
 
     // Retrieve all products
-    public List<ProductResponse> getAllProducts() {
+    public List<ProductResponse> getAllProducts(Pageable page) {
 
-        return productRepository.findAll()
+        return productRepository.findAll(page)
                 .stream()
                 .map(productMapper::toResponse)
                 .toList();
@@ -59,6 +71,10 @@ public class ProductService {
 
         Product existingProduct = findProductOrThrow(id);
 
+        if (productRepository.existsBySkuAndIdNot(request.sku(), id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "SKU already exists");
+        }
+
         existingProduct.setSku(request.sku());
         existingProduct.setName(request.name());
         existingProduct.setDescription(request.description());
@@ -75,6 +91,10 @@ public class ProductService {
 
         if (!productRepository.existsById(id)) {
             throw new ProductNotFoundException(id);
+        }
+
+        if (inventoryRepository.existsByProductIdAndQuantityGreaterThan(id, 0)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Product still has stock");
         }
 
         productRepository.deleteById(id);

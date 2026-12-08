@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 
 @Service
@@ -86,27 +88,27 @@ public class InventoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<InventoryResponse> getAllInventory() {
+    public List<InventoryResponse> getAllInventory(Pageable page) {
 
-        return inventoryRepository.findAll()
+        return inventoryRepository.findAll(page)
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<InventoryResponse> getByWarehouse(Long id) {
+    public List<InventoryResponse> getByWarehouse(Long id, Pageable page) {
 
-        return inventoryRepository.findByWarehouseId(id)
+        return inventoryRepository.findByWarehouseId(id, page)
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<InventoryResponse> getByProduct(Long id) {
+    public List<InventoryResponse> getByProduct(Long id, Pageable page) {
 
-        return inventoryRepository.findByProductId(id)
+        return inventoryRepository.findByProductId(id, page)
                 .stream()
                 .map(this::toResponse)
                 .toList();
