@@ -13,3 +13,9 @@ In another PowerShell window, run `curl.exe --user admin http://localhost:8080/a
 To create the `staff` and `reader` accounts on startup, set `WAREHOUSE_STAFF_PASSWORD` and `WAREHOUSE_READER_PASSWORD` in the same way before running Compose. These variables create missing accounts. Existing accounts keep their saved passwords.
 
 To stop the application and database, press Ctrl+C. Compose keeps the database data in its named volume. Reuse the same database password on later starts.
+
+## Order requests
+
+Send a fresh `Idempotency-Key` on each new `POST /api/v1/orders` request. Reuse that key if retrying the same request. The API remembers a successful key for ten minutes per signed-in user and returns `409` on a repeat.
+
+If Redis is unavailable, you can still list products. New orders return `503` until the application can check their request keys again.

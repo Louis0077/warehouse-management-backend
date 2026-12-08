@@ -8,6 +8,8 @@ import com.wms.warehouse.exception.ProductNotFoundException;
 import com.wms.warehouse.mapper.ProductMapper;
 import com.wms.warehouse.repository.InventoryRepository;
 import com.wms.warehouse.repository.ProductRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -35,6 +37,7 @@ public class ProductService {
     }
 
     // Create product
+    @CacheEvict(value = "products", allEntries = true)
     public ProductResponse createProduct(ProductRequest request) {
 
         if (productRepository.existsBySku(request.sku())) {
@@ -49,6 +52,7 @@ public class ProductService {
     }
 
     // Retrieve all products
+    @Cacheable(value = "products", key = "#p0.toString()")
     public List<ProductResponse> getAllProducts(Pageable page) {
 
         return productRepository.findAll(page)
@@ -66,6 +70,7 @@ public class ProductService {
     }
 
     // Update product
+    @CacheEvict(value = "products", allEntries = true)
     public ProductResponse updateProduct(
             Long id, ProductRequest request) {
 
@@ -87,6 +92,7 @@ public class ProductService {
     }
 
     // Delete product
+    @CacheEvict(value = "products", allEntries = true)
     public void deleteProduct(Long id) {
 
         if (!productRepository.existsById(id)) {

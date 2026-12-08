@@ -3,6 +3,8 @@ package com.wms.warehouse.controller;
 
 import com.wms.warehouse.dto.OrderRequest;
 import com.wms.warehouse.dto.OrderResponse;
+import com.wms.warehouse.exception.InsufficientStockException;
+import com.wms.warehouse.service.OrderKeyService;
 import com.wms.warehouse.service.OrderService;
 
 import jakarta.validation.Valid;
@@ -14,6 +16,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -22,17 +27,27 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    public OrderController(OrderService orderService) {
+    private final OrderKeyService orderKeys;
+
+    public OrderController(OrderService orderService, OrderKeyService orderKeys) {
         this.orderService = orderService;
+        this.orderKeys = orderKeys;
     }
 
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(
-            @Valid @RequestBody OrderRequest request) {
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody OrderRequest request,
+            Principal principal) {
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(orderService.createOrder(request));
+        String username = principal.getName();
+        String token = orderKeys.claim(username, key);
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(request));
+        } catch (InsufficientStockException | ResponseStatusException exception) {
+            orderKeys.release(username, key, token);
+            throw exception;
+        }
     }
 
     @GetMapping
