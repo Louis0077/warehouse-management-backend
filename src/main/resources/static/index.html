@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock & orders · Warehouse</title>
+  <link rel="stylesheet" href="/warehouse.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="stock">
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/">Warehouse</a>
+      <nav aria-label="Main navigation">
+        <a href="/" aria-current="page">Stock &amp; orders</a>
+        <a href="/events.html">Event history</a>
+      </nav>
+      <button class="secondary" id="sign-out" type="button">Sign out</button>
+    </div>
+  </header>
+  <main class="shell">
+    <p id="page-error" class="notice error" role="alert" hidden></p>
+    <h1>Stock &amp; orders</h1>
+    <div class="stock-layout">
+      <section class="panel" aria-labelledby="stock-heading">
+        <div class="panel-heading">
+          <h2 id="stock-heading">Available stock</h2>
+          <button class="secondary" id="refresh-stock" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Product</th><th scope="col">Warehouse</th><th scope="col" class="number">Available</th><th scope="col"><span class="sr-only">Select</span></th></tr></thead>
+            <tbody id="stock-rows"></tbody>
+          </table>
+        </div>
+        <p id="stock-status" class="table-message" role="status">Loading stock…</p>
+        <div class="pagination">
+          <button class="secondary" id="previous-stock" type="button" disabled>Previous</button>
+          <span id="stock-page">Page 1</span>
+          <button class="secondary" id="next-stock" type="button" disabled>Next</button>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="order-heading">
+        <div class="panel-heading"><h2 id="order-heading">Place an order</h2></div>
+        <form id="order-form">
+          <label for="stock-item">Stock item</label>
+          <select id="stock-item" name="item" required></select>
+          <label for="customer">Customer name</label>
+          <input id="customer" name="customer" maxlength="255" required>
+          <label for="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="1" max="2147483647" step="1" value="1" required>
+          <button id="submit-order" type="submit" disabled>Place order</button>
+          <p id="order-status" role="status" hidden></p>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

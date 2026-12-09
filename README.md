@@ -19,3 +19,7 @@ To stop the application and database, press Ctrl+C. Compose keeps the database d
 Send a fresh `Idempotency-Key` on each new `POST /api/v1/orders` request. Reuse that key if retrying the same request. The API remembers a successful key for ten minutes per signed-in user and returns `409` on a repeat.
 
 If Redis is unavailable, you can still list products. New orders return `503` until the application can check their request keys again.
+
+## Web interface
+
+With the stack running, open <http://localhost:8080/> and sign in with one of the accounts you created. Stock & orders shows available units and lets staff and administrators place an order. Event history refreshes automatically every five seconds.

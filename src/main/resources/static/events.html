@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event history · Warehouse</title>
+  <link rel="stylesheet" href="/warehouse.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="events">
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/">Warehouse</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Stock &amp; orders</a>
+        <a href="/events.html" aria-current="page">Event history</a>
+      </nav>
+      <button class="secondary" id="sign-out" type="button">Sign out</button>
+    </div>
+  </header>
+  <main class="shell">
+    <p id="page-error" class="notice error" role="alert" hidden></p>
+    <h1>Event history</h1>
+    <section class="panel" aria-labelledby="events-heading">
+      <div class="panel-heading"><h2 id="events-heading">Latest events</h2><p id="events-status" role="status">Loading events…</p></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Event</th><th scope="col">Product ID</th><th scope="col" class="number">Quantity</th><th scope="col">User</th><th scope="col">Time</th></tr></thead>
+          <tbody id="event-rows"></tbody>
+        </table>
+      </div>
+      <p id="empty-events" class="table-message" hidden>No events yet.</p>
+    </section>
+  </main>
+</body>
+</html>
