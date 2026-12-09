@@ -1,3 +1,20 @@
+x-warehouse-app: &warehouse-app
+  build: .
+  image: warehouse-management-app
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+  environment: &warehouse-env
+    SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/warehouse_db
+    SPRING_DATA_REDIS_HOST: redis
+    SERVER_FORWARD_HEADERS_STRATEGY: framework
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting Compose}
+    WAREHOUSE_ADMIN_PASSWORD: ${WAREHOUSE_ADMIN_PASSWORD:-}
+    WAREHOUSE_STAFF_PASSWORD: ${WAREHOUSE_STAFF_PASSWORD:-}
+    WAREHOUSE_READER_PASSWORD: ${WAREHOUSE_READER_PASSWORD:-}
+
 services:
   db:
     image: postgres:17
@@ -17,21 +34,28 @@ services:
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
     volumes:
       - redis_data:/data
-  app:
-    build: .
-    depends_on:
-      db:
-        condition: service_healthy
+  app1:
+    <<: *warehouse-app
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/warehouse_db
-      SPRING_DATA_REDIS_HOST: redis
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting Compose}
-      WAREHOUSE_ADMIN_PASSWORD: ${WAREHOUSE_ADMIN_PASSWORD:-}
-      WAREHOUSE_STAFF_PASSWORD: ${WAREHOUSE_STAFF_PASSWORD:-}
-      WAREHOUSE_READER_PASSWORD: ${WAREHOUSE_READER_PASSWORD:-}
+      <<: *warehouse-env
+      WAREHOUSE_WORKER_ENABLED: "true"
+  app2:
+    <<: *warehouse-app
+    environment:
+      <<: *warehouse-env
+      WAREHOUSE_WORKER_ENABLED: "false"
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - app1
+      - app2
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${WAREHOUSE_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
 
 volumes:
   postgres_data:
   redis_data:
+  caddy_data:

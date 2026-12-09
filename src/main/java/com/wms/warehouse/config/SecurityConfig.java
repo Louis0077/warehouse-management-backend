@@ -2,6 +2,7 @@ package com.wms.warehouse.config;
 
 import com.wms.warehouse.repository.UserRepository;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,7 +29,7 @@ public class SecurityConfig {
         basicEntryPoint.afterPropertiesSet();
         return http
                 .csrf(csrf -> csrf.ignoringRequestMatchers(request -> api.matches(request)
-                        && request.getSession(false) == null
+                        && (request.getSession(false) == null || hasBasicCredentials(request))
                         && request.getHeader("Origin") == null
                         && request.getHeader("Referer") == null
                         && request.getHeader("Sec-Fetch-Site") == null))
@@ -46,6 +47,11 @@ public class SecurityConfig {
                 .formLogin(form -> form.defaultSuccessUrl("/").permitAll())
                 .httpBasic(basic -> basic.authenticationEntryPoint(basicEntryPoint))
                 .build();
+    }
+
+    private boolean hasBasicCredentials(HttpServletRequest request) {
+        String authorization = request.getHeader("Authorization");
+        return authorization != null && authorization.regionMatches(true, 0, "Basic ", 0, 6);
     }
 
     @Bean

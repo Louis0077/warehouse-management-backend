@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from os import environ
+from ssl import create_default_context
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -24,11 +25,13 @@ def api_client() -> httpx.Client:
     if url.path or not (url.scheme == "https" or local_http):
         raise ValueError("Use a local HTTP origin or an HTTPS origin for WAREHOUSE_API_URL.")
 
+    ca_file = environ.get("WAREHOUSE_API_CA_FILE")
     return httpx.Client(
         base_url=base_url + "/api/v1/",
         auth=("reader", password),
         timeout=5.0,
         trust_env=False,
+        verify=create_default_context(cafile=ca_file) if ca_file else True,
     )
 
 
