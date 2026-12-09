@@ -1,0 +1,54 @@
+# Warehouse MCP
+
+The server gives Codex three read-only tools for stock, products, and orders. Codex launches the Python process when it starts.
+
+## Start the warehouse
+
+In PowerShell, from the project directory, set the database password and the password for the `reader` account. With an existing Compose volume, use the passwords already configured for that database and account.
+
+```powershell
+$env:DB_PASSWORD = Read-Host -MaskInput 'Database password'
+$env:WAREHOUSE_READER_PASSWORD = Read-Host -MaskInput 'Reader password'
+docker compose up --build -d
+```
+
+Check that the reader can reach the API. Curl prompts for the reader password.
+
+```powershell
+curl.exe --user reader http://localhost:8080/api/v1/health
+```
+
+## Connect Codex
+
+Install the dependencies into a Python 3.11 or newer environment. This example keeps the environment in the Windows temporary directory.
+
+```powershell
+python -m venv "$env:TEMP/warehouse-mcp"
+$warehousePython = Join-Path $env:TEMP 'warehouse-mcp/Scripts/python.exe'
+& $warehousePython -m pip install 'mcp>=1,<2' httpx
+```
+
+Add the following to your Codex `config.toml`, using the full paths to that Python executable and to this project's `server.py`. Use forward slashes in TOML paths.
+
+```toml
+[mcp_servers.warehouse]
+command = "C:/path/to/warehouse-mcp/Scripts/python.exe"
+args = ["C:/path/to/warehouse-management/mcp/warehouse/server.py"]
+env_vars = ["WAREHOUSE_READER_PASSWORD", "WAREHOUSE_API_URL"]
+```
+
+Start `codex` from the PowerShell window where you set `WAREHOUSE_READER_PASSWORD`. If your app runs at a different origin, set `WAREHOUSE_API_URL` there before launching Codex. Use `/mcp` to check that `warehouse` is active. For tool-selection guidance, point Codex to [SKILL.md](SKILL.md).
+
+## Try these questions
+
+Use SKUs and warehouse names present in your database.
+
+1. How many units of SKU TAPE-01 are available at Central warehouse?
+2. Which warehouses have a stock record for the product with SKU TAPE-01?
+3. What is the price and description of SKU TAPE-01?
+4. Which orders are pending, and what items do they contain?
+5. Which orders have been cancelled?
+
+Compare the answer to question 1 with the matching row in [Stock & orders](http://localhost:8080/).
+
+[Codex MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/v1/)
