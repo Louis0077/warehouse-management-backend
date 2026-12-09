@@ -1,6 +1,6 @@
 # Warehouse MCP
 
-The server gives Codex three read-only tools for stock, products, and orders. Codex launches the Python process when it starts.
+The servers give Codex read-only tools for stock, products, orders, and event history. Codex launches the Python process when it starts.
 
 ## Start the warehouse
 
@@ -35,9 +35,14 @@ Add the following to your Codex `config.toml`, using the full paths to that Pyth
 command = "C:/path/to/warehouse-mcp/Scripts/python.exe"
 args = ["C:/path/to/warehouse-management/mcp/warehouse/server.py"]
 env_vars = ["WAREHOUSE_READER_PASSWORD", "WAREHOUSE_API_URL"]
+
+[mcp_servers.warehouse_events]
+command = "C:/path/to/warehouse-mcp/Scripts/python.exe"
+args = ["C:/path/to/warehouse-management/mcp/events/server.py"]
+env_vars = ["WAREHOUSE_READER_PASSWORD", "WAREHOUSE_API_URL"]
 ```
 
-Start `codex` from the PowerShell window where you set `WAREHOUSE_READER_PASSWORD`. If your app runs at a different origin, set `WAREHOUSE_API_URL` there before launching Codex. Use `/mcp` to check that `warehouse` is active. For tool-selection guidance, point Codex to [SKILL.md](SKILL.md).
+Start `codex` from the PowerShell window where you set `WAREHOUSE_READER_PASSWORD`. If your app runs at a different origin, set `WAREHOUSE_API_URL` there before launching Codex. Use `/mcp` to check that `warehouse` and `warehouse_events` are active. For tool-selection guidance, point Codex to [SKILL.md](SKILL.md).
 
 ## Try these questions
 
@@ -48,7 +53,9 @@ Use SKUs and warehouse names present in your database.
 3. What is the price and description of SKU TAPE-01?
 4. Which orders are pending, and what items do they contain?
 5. Which orders have been cancelled?
+6. What happened to SKU TAPE-01 today?
+7. What are the latest 20 warehouse events?
 
-Compare the answer to question 1 with the matching row in [Stock & orders](http://localhost:8080/).
+Compare the answer to question 1 with the matching row in [Stock & orders](http://localhost:8080/). Compare answers about events with [Event history](http://localhost:8080/events.html).
 
 [Codex MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/v1/)
