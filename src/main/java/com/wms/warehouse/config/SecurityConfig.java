@@ -35,9 +35,11 @@ public class SecurityConfig {
                         && request.getHeader("Sec-Fetch-Site") == null))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-                .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(basicEntryPoint, api))
+                .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(basicEntryPoint, api).defaultAuthenticationEntryPointFor(basicEntryPoint, PathPatternRequestMatcher.withDefaults().matcher("/actuator/metrics/**")))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/routing").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/metrics", "/actuator/metrics/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/**").hasAnyRole("ADMIN", "STAFF", "READER")
                         .requestMatchers("/api/v1/products", "/api/v1/products/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/**").hasAnyRole("ADMIN", "STAFF")

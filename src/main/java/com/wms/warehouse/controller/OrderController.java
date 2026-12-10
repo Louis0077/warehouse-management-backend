@@ -7,6 +7,8 @@ import com.wms.warehouse.exception.InsufficientStockException;
 import com.wms.warehouse.service.OrderKeyService;
 import com.wms.warehouse.service.OrderService;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -29,9 +31,14 @@ public class OrderController {
 
     private final OrderKeyService orderKeys;
 
-    public OrderController(OrderService orderService, OrderKeyService orderKeys) {
+    private final Counter placed;
+    private final Counter refused;
+
+    public OrderController(OrderService orderService, OrderKeyService orderKeys, MeterRegistry metrics) {
         this.orderService = orderService;
         this.orderKeys = orderKeys;
+        this.placed = metrics.counter("orders.placed");
+        this.refused = metrics.counter("orders.refused");
     }
 
     @PostMapping
@@ -43,8 +50,14 @@ public class OrderController {
         String username = principal.getName();
         String token = orderKeys.claim(username, key);
         try {
-            return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(request));
-        } catch (InsufficientStockException | ResponseStatusException exception) {
+            OrderResponse order = orderService.createOrder(request);
+            placed.increment();
+            return ResponseEntity.status(HttpStatus.CREATED).body(order);
+        } catch (InsufficientStockException exception) {
+            refused.increment();
+            orderKeys.release(username, key, token);
+            throw exception;
+        } catch (ResponseStatusException exception) {
             orderKeys.release(username, key, token);
             throw exception;
         }
