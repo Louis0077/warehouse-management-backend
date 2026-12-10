@@ -1,5 +1,32 @@
 # Warehouse Management
 
+A Spring Boot warehouse application for tracking stock, placing orders, and reviewing activity. PostgreSQL prevents overselling when orders compete for the same stock. The stack includes Redis, a browser interface, and two API replicas behind Caddy.
+
+![Stock and orders screen with test inventory and an order form](docs/images/stock-and-orders.jpg)
+
+## Try the demo
+
+1. Start Docker Desktop. Clone the repository, copy `.env.example` to `.env`, and fill in `DB_PASSWORD` and `WAREHOUSE_ADMIN_PASSWORD` with local passwords you choose.
+
+   ```powershell
+   git clone https://github.com/Louis0077/warehouse-management-backend.git
+   cd warehouse-management-backend
+   Copy-Item .env.example .env
+   docker compose up --build -d
+   ```
+
+2. Once the app has started, run the seed script from PowerShell and enter your admin password. Each run creates a new product and warehouse with **10 units**.
+
+   ```powershell
+   .\scripts\seed-demo.ps1
+   ```
+
+3. Open [Stock & orders](https://localhost:8443/) in your browser and sign in as `admin`. If needed, trust the local Caddy certificate as described below. Select the product printed by the script, enter a customer name, and order **3 units**. The stock should show **7 units**.
+4. Open **Event history** to see **Order placed** and **Stock removed**. Back on the order page, try ordering **8 units** to see `Insufficient stock`.
+
+## Local setup
+
+
 Start Docker Desktop. From the project directory, copy `.env.example` to `.env` if you do not already have one. Set `DB_PASSWORD` in `.env`, using the existing database password if you are reusing a volume. Set the optional account passwords to create those accounts on startup. Docker Compose reads `.env` automatically.
 
 ```powershell
